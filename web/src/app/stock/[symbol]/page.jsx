@@ -61,6 +61,8 @@ export default function StockDetailPage() {
 
   useEffect(() => {
     loadData();
+    const interval = setInterval(loadData, 120000);
+    return () => clearInterval(interval);
   }, [loadData]);
 
   const handleToggleWatchlist = async () => {
@@ -101,7 +103,32 @@ export default function StockDetailPage() {
     );
   }
 
+  const getDataSourceBadge = (source) => {
+    const s = (source || '').toLowerCase();
+    if (['yahoo', 'finnhub', 'google', 'moneycontrol'].includes(s)) {
+      return {
+        label: 'Live',
+        dotClass: 'bg-emerald-500',
+        badgeClass: 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400',
+      };
+    }
+    if (s === 'cache') {
+      return {
+        label: 'Delayed',
+        dotClass: 'bg-amber-400',
+        badgeClass: 'bg-amber-500/10 border border-amber-500/20 text-amber-400',
+      };
+    }
+    return {
+      label: 'Unavailable',
+      dotClass: 'bg-rose-500',
+      badgeClass: 'bg-rose-500/10 border border-rose-500/20 text-rose-400',
+    };
+  };
+
   const isProfit = (asset.changePercent || 0) >= 0;
+  const sourceBadge = getDataSourceBadge(asset.dataSource);
+  const currencySymbol = asset.currency === 'USD' ? '$' : '₹';
 
   return (
     <div className="space-y-6">
@@ -115,10 +142,17 @@ export default function StockDetailPage() {
             <ArrowLeft size={18} />
           </button>
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 flex-wrap gap-y-1">
               <h2 className="text-2xl font-black text-white">{asset.name}</h2>
               <span className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs font-bold">
                 {asset.exchange || 'NSE'}
+              </span>
+              <span
+                title={asset.dataUpdatedAt ? `Updated ${new Date(asset.dataUpdatedAt).toLocaleTimeString()}` : undefined}
+                className={`inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${sourceBadge.badgeClass}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${sourceBadge.dotClass}`} />
+                <span>{sourceBadge.label}</span>
               </span>
             </div>
             <p className="text-xs text-slate-400 font-medium">
@@ -219,6 +253,7 @@ export default function StockDetailPage() {
             currentPrice={asset.currentPrice}
             low52Week={asset.low52Week}
             high52Week={asset.high52Week}
+            currency={asset.currency}
           />
 
           {/* Fundamental Ratios Grid */}
@@ -248,6 +283,18 @@ export default function StockDetailPage() {
               <div className="py-2.5 flex justify-between">
                 <span className="text-slate-400">Return on Equity (ROE)</span>
                 <span className="font-bold text-white">{asset.roe ? `${asset.roe}%` : 'N/A'}</span>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <span className="text-slate-400">EPS (TTM)</span>
+                <span className="font-bold text-white">{asset.eps || 'N/A'}</span>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <span className="text-slate-400">Book Value</span>
+                <span className="font-bold text-white">{asset.bookValue ? `${currencySymbol}${asset.bookValue}` : 'N/A'}</span>
+              </div>
+              <div className="py-2.5 flex justify-between">
+                <span className="text-slate-400">Beta</span>
+                <span className="font-bold text-white">{asset.beta || 'N/A'}</span>
               </div>
               <div className="py-2.5 flex justify-between">
                 <span className="text-slate-400">Daily Trading Volume</span>

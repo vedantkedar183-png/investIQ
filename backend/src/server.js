@@ -35,7 +35,17 @@ function healthPayload() {
   };
 }
 
-app.get('/', (req, res) => res.json(healthPayload()));
+const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
+
+// Redirect browser visitors from root to the frontend
+app.get('/', (req, res) => {
+  const acceptHeader = req.headers.accept || '';
+  if (acceptHeader.includes('text/html')) {
+    return res.redirect(FRONTEND_URL);
+  }
+  res.json(healthPayload());
+});
+
 app.get('/health', (req, res) => res.json(healthPayload()));
 app.get('/api/health', (req, res) => res.json(healthPayload()));
 
@@ -60,16 +70,46 @@ app.use((req, res) => {
   res.status(404).json({ error: `Route ${req.method} ${req.url} not found` });
 });
 
-async function startServer() {
+async function killProcessOnPort(port) {
+  const { execSync } = await import('child_process');
+  try {
+    const output = execSync(`netstat -ano | findstr ":${port}" | findstr "LISTENING"`, { encoding: 'utf-8' });
+    const lines = output.trim().split('\n');
+    for (const line of lines) {
+      const pid = line.trim().split(/\s+/).pop();
+      if (pid && pid !== '0') {
+        console.log(`⚠️  Killing old process on port ${port} (PID: ${pid})...`);
+        try { execSync(`taskkill /PID ${pid} /T /F`, { encoding: 'utf-8' }); } catch {}
+      }
+    }
+    // Give OS a moment to release the port
+    await new Promise((r) => setTimeout(r, 1000));
+  } catch {
+    // No process found on port — that's fine
+  }
+}
+
+async function startServer(retried = false) {
   if (db.isPostgres) {
     await db.initPostgresTables();
   }
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`=========================================`);
     console.log(`🚀 investIQ Backend API running on http://localhost:${PORT}`);
     console.log(`📈 Market, Portfolio, AI, & Auth endpoints ready.`);
     console.log(`=========================================`);
+  });
+
+  server.on('error', async (err) => {
+    if (err.code === 'EADDRINUSE' && !retried) {
+      console.log(`⚠️  Port ${PORT} is busy. Attempting to free it...`);
+      await killProcessOnPort(PORT);
+      startServer(true);
+    } else {
+      console.error('❌ Server failed to start:', err.message);
+      process.exit(1);
+    }
   });
 }
 

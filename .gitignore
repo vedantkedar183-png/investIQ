@@ -28,6 +28,9 @@ web-build/
 .env.production.local
 backend/.env
 
+# Runtime market data cache (last known live quotes per instance)
+backend/src/data/live-quotes.json
+
 # Debug & Logs
 npm-debug.log*
 yarn-debug.log*

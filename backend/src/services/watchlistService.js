@@ -9,12 +9,43 @@ export const watchlistService = {
     const uId = user ? user.id : userId;
 
     const userWatchlist = await db.getUserWatchlist(uId);
+    const symbols = userWatchlist.symbols || [];
+
+    const catalogBySymbol = new Map(
+      symbols.map((symbol) => {
+        const catalog = db.data.assets.find(
+          (a) => a.symbol.toUpperCase() === String(symbol).toUpperCase()
+        );
+        return [String(symbol).toUpperCase(), catalog || null];
+      })
+    );
+
+    // Batch the live quote request so the watchlist shows real market prices.
+    const liveMap = await marketService.fetchLiveQuotes(
+      symbols
+        .filter((symbol) => {
+          const catalog = catalogBySymbol.get(String(symbol).toUpperCase());
+          return !catalog || catalog.type === 'STOCK';
+        })
+        .map((symbol) => {
+          const catalog = catalogBySymbol.get(String(symbol).toUpperCase());
+          return {
+            symbol: catalog?.symbol || symbol,
+            ticker: catalog?.ticker,
+            key: String(symbol).toUpperCase(),
+          };
+        })
+    );
 
     const items = await Promise.all(
-      (userWatchlist.symbols || []).map(async (symbol) => {
-        const catalog = db.data.assets.find((a) => a.symbol.toUpperCase() === String(symbol).toUpperCase());
-        if (catalog) return catalog;
-        return (await marketService.getAssetBySymbol(symbol)) || null;
+      symbols.map(async (symbol) => {
+        const key = String(symbol).toUpperCase();
+        const catalog = catalogBySymbol.get(key);
+        const live = liveMap.get(key);
+
+        if (catalog) return marketService.mergeLiveQuote(catalog, live);
+        if (live) return marketService._buildDynamicAsset(live, key);
+        return (await marketService.getAssetBySymbol(key)) || null;
       })
     );
 

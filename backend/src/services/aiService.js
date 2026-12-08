@@ -268,9 +268,12 @@ Return ONLY the raw JSON array without markdown code blocks.`;
     if (!symbol) throw new Error('Symbol is required for analysis');
     const clean = symbol.toUpperCase().trim();
     const asset = await marketService.getAssetBySymbol(clean);
+    const livePrice = Number(asset?.currentPrice);
+    const hasLivePrice = Number.isFinite(livePrice) && livePrice > 0;
+    const currentPriceLabel = hasLivePrice ? `₹${livePrice}` : 'unavailable';
 
     const prompt = `Perform a deep equity investment research analysis for ${clean} (${asset ? asset.name : clean}).
-Current Price: ₹${asset ? asset.currentPrice : 100}
+Current Price: ${currentPriceLabel}
 52-Week Range: High ₹${asset ? asset.high52Week : 120}, Low ₹${asset ? asset.low52Week : 80}
 P/E Ratio: ${asset ? asset.peRatio : 'N/A'}, Market Cap: ${asset ? asset.marketCap : 'N/A'}
 
@@ -323,7 +326,7 @@ Return ONLY raw JSON.`;
         'Near-term sector rotation during broad market profit-taking phases.',
       ],
       valuationVerdict: 'FAIRLY_VALUED',
-      target1Y: `₹ ${asset ? Math.round(asset.currentPrice * 1.18) : '3,450'}`,
+      target1Y: hasLivePrice ? `₹ ${Math.round(livePrice * 1.18)}` : 'N/A',
     };
   },
 };

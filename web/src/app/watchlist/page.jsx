@@ -77,7 +77,8 @@ export default function WatchlistPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {watchlist.items.map((asset) => {
             const isProfit = (asset.changePercent || 0) >= 0;
-            const currentPrice = asset.currentPrice || asset.nav || 0;
+            const currentPrice = asset.currentPrice ?? asset.nav ?? null;
+            const hasPrice = Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0;
 
             return (
               <div
@@ -111,7 +112,7 @@ export default function WatchlistPage() {
                   {/* Price & Change */}
                   <div className="flex items-baseline justify-between pt-1">
                     <span className="text-2xl font-black text-white">
-                      ₹{currentPrice.toLocaleString('en-IN')}
+                      {hasPrice ? `₹${Number(currentPrice).toLocaleString('en-IN')}` : 'Price N/A'}
                     </span>
                     <span
                       className={`text-xs font-bold flex items-center ${

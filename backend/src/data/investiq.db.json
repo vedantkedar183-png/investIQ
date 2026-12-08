@@ -9,6 +9,16 @@
       "riskProfile": "MODERATE",
       "currency": "INR",
       "createdAt": "2026-08-28T07:24:20.310Z"
+    },
+    {
+      "id": "user-31605218",
+      "email": "vedantkedar183@gmail.com",
+      "name": "Vedant Kedar",
+      "passwordHash": "$2a$10$QiqrDv5MnFjqMppTX3hfTulCIhMWQI61Ue4pVukmjl0Wh9Rz.uZs2",
+      "cashBalance": 147031,
+      "riskProfile": "MODERATE",
+      "currency": "INR",
+      "createdAt": "2026-09-14T06:21:37.850Z"
     }
   ],
   "indices": [
@@ -430,9 +440,93 @@
       "quantity": 450,
       "averageBuyPrice": 65.2,
       "currentPrice": 78.45
+    },
+    {
+      "id": "holding-72a1eae6",
+      "userId": "user-31605218",
+      "assetSymbol": "GOLD",
+      "assetType": "STOCK",
+      "assetName": "GOLD",
+      "quantity": 5,
+      "averageBuyPrice": 1500,
+      "currentPrice": 1500
+    },
+    {
+      "id": "holding-afa807ce",
+      "userId": "user-31605218",
+      "assetSymbol": "SILVER",
+      "assetType": "STOCK",
+      "assetName": "SILVER",
+      "quantity": 5,
+      "averageBuyPrice": 1500,
+      "currentPrice": 1500
+    },
+    {
+      "id": "holding-aa1fb177",
+      "userId": "user-31605218",
+      "assetSymbol": "PPFAS_FLEXI",
+      "assetType": "MUTUAL_FUND",
+      "assetName": "Parag Parikh Flexi Cap Fund Direct-Growth",
+      "quantity": 100,
+      "averageBuyPrice": 78.45,
+      "currentPrice": 78.45
+    },
+    {
+      "id": "holding-bd3f1fbc",
+      "userId": "user-31605218",
+      "assetSymbol": "RELIANCE",
+      "assetType": "STOCK",
+      "assetName": "Reliance Industries Ltd.",
+      "quantity": 10,
+      "averageBuyPrice": 3012.4,
+      "currentPrice": 3012.4
     }
   ],
   "transactions": [
+    {
+      "id": "tx-595cad29",
+      "userId": "user-31605218",
+      "assetSymbol": "RELIANCE",
+      "assetName": "Reliance Industries Ltd.",
+      "type": "BUY",
+      "quantity": 10,
+      "price": 3012.4,
+      "totalAmount": 30124,
+      "timestamp": "2026-10-07T05:02:15.239Z"
+    },
+    {
+      "id": "tx-410e469c",
+      "userId": "user-31605218",
+      "assetSymbol": "PPFAS_FLEXI",
+      "assetName": "Parag Parikh Flexi Cap Fund Direct-Growth",
+      "type": "BUY",
+      "quantity": 100,
+      "price": 78.45,
+      "totalAmount": 7845,
+      "timestamp": "2026-10-03T03:42:20.723Z"
+    },
+    {
+      "id": "tx-368f86dd",
+      "userId": "user-31605218",
+      "assetSymbol": "SILVER",
+      "assetName": "SILVER",
+      "type": "BUY",
+      "quantity": 5,
+      "price": 1500,
+      "totalAmount": 7500,
+      "timestamp": "2026-09-14T06:22:20.759Z"
+    },
+    {
+      "id": "tx-b9071bb6",
+      "userId": "user-31605218",
+      "assetSymbol": "GOLD",
+      "assetName": "GOLD",
+      "type": "BUY",
+      "quantity": 5,
+      "price": 1500,
+      "totalAmount": 7500,
+      "timestamp": "2026-09-14T06:22:02.461Z"
+    },
     {
       "id": "tx-101",
       "userId": "demo-user-1",
@@ -468,6 +562,20 @@
         "PPFAS_FLEXI",
         "NVDA",
         "AAPL"
+      ]
+    },
+    {
+      "id": "wl-02c1c9b8",
+      "userId": "user-31605218",
+      "name": "My Watchlist",
+      "symbols": [
+        "RELIANCE",
+        "TCS",
+        "TATAMOTORS",
+        "PPFAS_FLEXI",
+        "NVDA",
+        "SILVER",
+        "GOLDETF"
       ]
     }
   ],

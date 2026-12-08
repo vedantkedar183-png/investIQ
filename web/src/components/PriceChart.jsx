@@ -10,34 +10,86 @@ export default function PriceChart({ symbol, defaultPrice = 1000 }) {
   const [chartData, setChartData] = useState([]);
   const [hoveredPoint, setHoveredPoint] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [dataSource, setDataSource] = useState(null);
+  const [currency, setCurrency] = useState('INR');
 
   useEffect(() => {
     let isMounted = true;
-    async function loadData() {
-      setLoading(true);
+    async function loadData(showLoading = true) {
+      if (showLoading) setLoading(true);
       try {
         const res = await api.getHistoricalChart(symbol, timeframe);
-        if (isMounted && res && res.points) {
-          setChartData(res.points);
-          setHoveredPoint(null);
+        if (isMounted && res) {
+          setDataSource(res.dataSource || 'simulated');
+          if (res.currency) {
+            setCurrency(res.currency);
+          }
+          if (res.points && res.points.length > 0) {
+            setChartData(res.points);
+            setHoveredPoint(null);
+          } else {
+            setChartData([]);
+          }
         }
       } catch (err) {
         console.error('Error loading chart points:', err);
+        if (isMounted) setChartData([]);
       } finally {
-        if (isMounted) setLoading(false);
+        if (isMounted && showLoading) setLoading(false);
       }
     }
 
-    loadData();
+    loadData(true);
+
+    let interval = null;
+    if (timeframe === '1D') {
+      interval = setInterval(() => {
+        loadData(false);
+      }, 120000);
+    }
+
     return () => {
       isMounted = false;
+      if (interval) clearInterval(interval);
     };
   }, [symbol, timeframe]);
 
-  if (!chartData || chartData.length === 0) {
+  if (loading) {
     return (
       <div className="h-64 flex items-center justify-center text-slate-500 text-sm">
         Loading chart data for {symbol}...
+      </div>
+    );
+  }
+
+  if (!chartData || chartData.length === 0) {
+    return (
+      <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-white">{symbol}</h2>
+            <p className="text-xs text-slate-400 mt-0.5">Historical Chart</p>
+          </div>
+          <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 space-x-1">
+            {TIMEFRAMES.map((tf) => (
+              <button
+                key={tf}
+                onClick={() => setTimeframe(tf)}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition ${
+                  timeframe === tf
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                }`}
+              >
+                {tf}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="h-48 flex flex-col items-center justify-center text-slate-400 text-sm space-y-2">
+          <p className="font-semibold text-slate-300">Chart data temporarily unavailable</p>
+          <p className="text-xs text-slate-500">Historical price points could not be loaded for {symbol}.</p>
+        </div>
       </div>
     );
   }
@@ -71,25 +123,56 @@ export default function PriceChart({ symbol, defaultPrice = 1000 }) {
   const pointsString = chartData.map((d, i) => `${getX(i)},${getY(d.close || d.price)}`).join(' ');
   const areaPath = `M ${getX(0)},${svgHeight} L ${pointsString} L ${getX(chartData.length - 1)},${svgHeight} Z`;
 
+  const getBadgeInfo = (source) => {
+    const s = (source || '').toLowerCase();
+    if (['yahoo', 'finnhub', 'google', 'moneycontrol'].includes(s)) {
+      return {
+        label: 'Live',
+        dot: 'bg-emerald-500',
+        badge: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
+      };
+    }
+    if (s === 'cache') {
+      return {
+        label: 'Delayed',
+        dot: 'bg-amber-400',
+        badge: 'bg-amber-500/10 border-amber-500/20 text-amber-400',
+      };
+    }
+    return {
+      label: 'Simulated',
+      dot: 'bg-rose-500',
+      badge: 'bg-rose-500/10 border-rose-500/20 text-rose-400',
+    };
+  };
+
+  const badge = getBadgeInfo(dataSource);
+  const currencySymbol = currency === 'USD' ? '$' : '₹';
+  const currencyLocale = currency === 'USD' ? 'en-US' : 'en-IN';
+
   return (
     <div className="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
       {/* Header Info */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-baseline space-x-3">
+          <div className="flex items-center space-x-3 flex-wrap gap-y-1">
             <h2 className="text-3xl font-extrabold text-white">
-              ₹{activePrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+              {currencySymbol}{activePrice.toLocaleString(currencyLocale, { maximumFractionDigits: 2 })}
             </h2>
             <span
               className={`text-sm font-bold flex items-center ${
                 changeFromStart >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }`}
             >
-              {changeFromStart >= 0 ? '+' : ''}₹{changeFromStart.toFixed(2)} ({changePercent.toFixed(2)}%)
+              {changeFromStart >= 0 ? '+' : '-'}{currencySymbol}{Math.abs(changeFromStart).toFixed(2)} ({changePercent.toFixed(2)}%)
+            </span>
+            <span className={`inline-flex items-center space-x-1.5 px-2 py-0.5 rounded-full text-xs font-medium border ${badge.badge}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+              <span>{badge.label}</span>
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            {activePoint?.fullDate ? new Date(activePoint.fullDate).toLocaleString('en-IN') : 'Live Market Price'}
+            {activePoint?.fullDate ? new Date(activePoint.fullDate).toLocaleString(currencyLocale) : 'Live Market Price'}
           </p>
         </div>
 

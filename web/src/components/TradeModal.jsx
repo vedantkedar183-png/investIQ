@@ -8,17 +8,21 @@ export default function TradeModal({ asset, initialType = 'BUY', onClose, onSucc
   const [tradeType, setTradeType] = useState(initialType);
   const [orderType, setOrderType] = useState('MARKET');
   const [quantity, setQuantity] = useState('1');
-  const [limitPrice, setLimitPrice] = useState(asset?.currentPrice || asset?.nav || 100);
+  const [limitPrice, setLimitPrice] = useState(asset?.currentPrice ?? asset?.nav ?? '');
   const [userCash, setUserCash] = useState(0);
   const [userHolding, setUserHolding] = useState(0);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
 
-  const currentPrice = asset?.currentPrice || asset?.nav || 100;
-  const executionPrice = orderType === 'MARKET' ? currentPrice : parseFloat(limitPrice) || currentPrice;
+  const rawPrice = asset?.currentPrice ?? asset?.nav ?? null;
+  const hasMarketPrice = Number.isFinite(Number(rawPrice)) && Number(rawPrice) > 0;
+  const currentPrice = hasMarketPrice ? Number(rawPrice) : null;
+  const executionPrice =
+    orderType === 'MARKET' ? currentPrice : parseFloat(limitPrice) || currentPrice;
   const qtyNum = parseFloat(quantity) || 0;
-  const totalCost = qtyNum * executionPrice;
+  const totalCost = (executionPrice || 0) * qtyNum;
+  const marketOrderUnavailable = orderType === 'MARKET' && !hasMarketPrice;
 
   useEffect(() => {
     async function loadPortfolio() {
@@ -41,6 +45,7 @@ export default function TradeModal({ asset, initialType = 'BUY', onClose, onSucc
   };
 
   const handleMaxQty = () => {
+    if (!executionPrice || executionPrice <= 0) return;
     if (tradeType === 'BUY') {
       const maxPossible = Math.floor(userCash / executionPrice);
       setQuantity(String(Math.max(maxPossible, 1)));
@@ -104,7 +109,10 @@ export default function TradeModal({ asset, initialType = 'BUY', onClose, onSucc
               <span>{asset.name}</span>
             </h3>
             <p className="text-xs text-slate-400 font-medium">
-              {asset.symbol} • Live ₹{currentPrice.toLocaleString('en-IN')}
+              {asset.symbol} •{' '}
+              {hasMarketPrice
+                ? `Live ₹${currentPrice.toLocaleString('en-IN')}`
+                : 'Live price unavailable'}
             </p>
           </div>
           <button
@@ -232,7 +240,9 @@ export default function TradeModal({ asset, initialType = 'BUY', onClose, onSucc
           <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 text-xs">
             <div className="flex justify-between text-slate-400">
               <span>Price per unit</span>
-              <span className="text-white font-medium">₹{executionPrice.toLocaleString('en-IN')}</span>
+              <span className="text-white font-medium">
+                {executionPrice ? `₹${executionPrice.toLocaleString('en-IN')}` : 'N/A'}
+              </span>
             </div>
             <div className="flex justify-between text-slate-400">
               <span>Estimated Total Value</span>
@@ -258,10 +268,20 @@ export default function TradeModal({ asset, initialType = 'BUY', onClose, onSucc
             </div>
           )}
 
+          {/* Live price unavailable warning */}
+          {marketOrderUnavailable && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-center space-x-2">
+              <AlertCircle size={15} />
+              <span>
+                Live price is unavailable right now. Switch to a Limit order or try again shortly.
+              </span>
+            </div>
+          )}
+
           {/* Submit Button */}
           <button
             type="submit"
-            disabled={loading || !!statusMessage}
+            disabled={loading || !!statusMessage || marketOrderUnavailable}
             className={`w-full py-3 rounded-xl text-sm font-bold text-white shadow-lg transition flex items-center justify-center space-x-2 disabled:opacity-50 ${
               tradeType === 'BUY'
                 ? 'bg-emerald-600 hover:bg-emerald-500 shadow-emerald-600/20'

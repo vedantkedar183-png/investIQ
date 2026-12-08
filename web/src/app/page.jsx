@@ -183,9 +183,9 @@ export default function DashboardPage() {
                   <span className="text-[11px] text-slate-400 truncate">{alloc.name}</span>
                 </div>
                 <p className="text-base font-bold text-white">
-                  ₹{alloc.value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+                  ₹{(alloc.value ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </p>
-                <p className="text-xs font-semibold text-slate-400">{alloc.percentage}%</p>
+                <p className="text-xs font-semibold text-slate-400">{alloc.percentage ?? 0}%</p>
               </div>
             ))}
           </div>
@@ -298,12 +298,12 @@ export default function DashboardPage() {
                         </Link>
                       </td>
                       <td className="py-3.5 px-3 font-semibold text-slate-200">{h.quantity}</td>
-                      <td className="py-3.5 px-3 text-slate-300">₹{h.averageBuyPrice.toLocaleString('en-IN')}</td>
-                      <td className="py-3.5 px-3 font-bold text-white">₹{h.currentPrice.toLocaleString('en-IN')}</td>
-                      <td className="py-3.5 px-3 font-bold text-white">₹{h.currentValue.toLocaleString('en-IN')}</td>
+                      <td className="py-3.5 px-3 text-slate-300">₹{(h.averageBuyPrice ?? 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3.5 px-3 font-bold text-white">₹{(h.currentPrice ?? 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3.5 px-3 font-bold text-white">₹{(h.currentValue ?? 0).toLocaleString('en-IN')}</td>
                       <td className="py-3.5 px-3">
                         <span className={`font-bold flex items-center ${isHoldingProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
-                          {isHoldingProfit ? '+' : ''}₹{h.totalPL.toLocaleString('en-IN')} ({h.totalPLPercent.toFixed(2)}%)
+                          {isHoldingProfit ? '+' : ''}₹{(h.totalPL ?? 0).toLocaleString('en-IN')} ({(h.totalPLPercent ?? 0).toFixed(2)}%)
                         </span>
                       </td>
                       <td className="py-3.5 px-3 text-right">

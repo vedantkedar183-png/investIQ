@@ -4,7 +4,8 @@ import { get52WeekRatio } from '@investiq/shared';
 export default function FiftyTwoWeekRangeBar({ currentPrice, low52Week, high52Week }) {
   if (!low52Week || !high52Week) return null;
 
-  const ratio = get52WeekRatio(currentPrice, low52Week, high52Week);
+  const hasPrice = Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0;
+  const ratio = hasPrice ? get52WeekRatio(currentPrice, low52Week, high52Week) : 50;
 
   return (
     <div className="w-full bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
@@ -41,7 +42,9 @@ export default function FiftyTwoWeekRangeBar({ currentPrice, low52Week, high52We
         </div>
         <div className="text-center">
           <p className="text-[10px] text-slate-500 uppercase font-semibold">Current</p>
-          <p className="font-bold text-white">₹{currentPrice.toLocaleString('en-IN')}</p>
+          <p className="font-bold text-white">
+            {hasPrice ? `₹${Number(currentPrice).toLocaleString('en-IN')}` : 'N/A'}
+          </p>
         </div>
         <div className="text-right">
           <p className="text-[10px] text-slate-500 uppercase font-semibold">52W High</p>

@@ -254,7 +254,10 @@ function SearchContent() {
                   <div className="space-y-2.5">
                     <div className="flex items-baseline justify-between">
                       <span className="text-xl font-extrabold text-white">
-                        ₹{asset.currentPrice.toLocaleString('en-IN')}
+                        {asset.currency === 'USD' ? '$' : '₹'}
+                        {typeof asset.currentPrice === 'number'
+                          ? asset.currentPrice.toLocaleString(asset.currency === 'USD' ? 'en-US' : 'en-IN')
+                          : 'N/A'}
                       </span>
                       <span
                         className={`text-xs font-bold flex items-center ${
@@ -262,7 +265,7 @@ function SearchContent() {
                         }`}
                       >
                         {isProfit ? <TrendingUp size={12} className="mr-0.5" /> : <TrendingDown size={12} className="mr-0.5" />}
-                        {isProfit ? '+' : ''}{asset.changePercent}%
+                        {asset.changePercent != null ? `${isProfit ? '+' : ''}${asset.changePercent}%` : '—'}
                       </span>
                     </div>
 
@@ -273,7 +276,7 @@ function SearchContent() {
                       </div>
                       <div>
                         <span>52W High: </span>
-                        <strong className="text-slate-200">₹{asset.high52Week}</strong>
+                        <strong className="text-slate-200">₹{asset.high52Week ?? 'N/A'}</strong>
                       </div>
                       <div>
                         <span>Pattern: </span>

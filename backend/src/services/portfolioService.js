@@ -15,11 +15,47 @@ export const portfolioService = {
     let totalCurrentValue = 0;
     let todayPL = 0;
 
+    const catalogBySymbol = new Map(
+      userHoldings.map((holding) => {
+        const catalog = db.data.assets.find(
+          (a) => a.symbol.toUpperCase() === String(holding.assetSymbol).toUpperCase()
+        );
+        return [String(holding.assetSymbol).toUpperCase(), catalog || null];
+      })
+    );
+
+    // One batched live quote request for all equity holdings
+    const liveMap = await marketService.fetchLiveQuotes(
+      userHoldings
+        .filter((holding) => {
+          const catalog = catalogBySymbol.get(String(holding.assetSymbol).toUpperCase());
+          return !catalog || catalog.type === 'STOCK';
+        })
+        .map((holding) => {
+          const catalog = catalogBySymbol.get(String(holding.assetSymbol).toUpperCase());
+          return {
+            symbol: catalog?.symbol || holding.assetSymbol,
+            ticker: catalog?.ticker,
+            key: String(holding.assetSymbol).toUpperCase(),
+          };
+        })
+    );
+
     const enrichedHoldings = await Promise.all(
       userHoldings.map(async (holding) => {
-        const live = await marketService.getAssetBySymbol(holding.assetSymbol);
-        const currentPrice = live ? live.currentPrice : holding.currentPrice;
-        const previousClose = live ? live.previousClose : currentPrice;
+        const key = String(holding.assetSymbol).toUpperCase();
+        const catalog = catalogBySymbol.get(key);
+        const live = liveMap.get(key);
+        // Stocks must always be valued from a real market quote (live or the
+        // last real quote we fetched). The hardcoded catalog price is never
+        // used for equities.
+        const isStockLike = !catalog || catalog.type === 'STOCK';
+        const currentPrice = isStockLike
+          ? live?.currentPrice ?? holding.currentPrice ?? holding.averageBuyPrice ?? 0
+          : catalog?.nav ?? catalog?.currentPrice ?? holding.currentPrice ?? holding.averageBuyPrice ?? 0;
+        const previousClose = isStockLike
+          ? live?.previousClose ?? currentPrice
+          : catalog?.previousNav ?? catalog?.previousClose ?? catalog?.nav ?? currentPrice;
 
         const invested = holding.quantity * holding.averageBuyPrice;
         const currentValue = holding.quantity * currentPrice;
@@ -119,7 +155,19 @@ export const portfolioService = {
       throw new Error('Quantity must be greater than 0');
     }
 
-    const executionPrice = limitPrice ? parseFloat(limitPrice) : (asset.currentPrice || asset.nav || 100);
+    // Trades must execute at a real market price — never a hardcoded fallback.
+    const marketPrice = Number(asset.currentPrice ?? asset.nav);
+    let executionPrice;
+    if (limitPrice && Number(limitPrice) > 0) {
+      executionPrice = parseFloat(limitPrice);
+    } else {
+      if (!Number.isFinite(marketPrice) || marketPrice <= 0) {
+        throw new Error(
+          `Live price for ${asset.symbol} is currently unavailable. Please try again in a moment.`
+        );
+      }
+      executionPrice = marketPrice;
+    }
     const totalAmount = parseFloat((tradeQuantity * executionPrice).toFixed(2));
     const normalizedType = type.toUpperCase();
 
